@@ -41,63 +41,180 @@ SAMPLE_INPUTS = {
     ),
 }
 
-# --- Page Config ---
 st.set_page_config(
     page_title="Medical Symptom Extractor",
     page_icon="🩺",
     layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-st.title("🩺 Medical Symptom Extractor")
 st.markdown(
-    "Extract structured symptoms from free-text patient descriptions using **Google Gemini AI**."
+    """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Mono:wght@500&display=swap');
+
+:root {
+    --bg-0: #091018;
+    --bg-1: #0f1a26;
+    --bg-2: #142231;
+    --ink-1: #e6f1ff;
+    --ink-2: #9bb0c6;
+    --brand: #38bdf8;
+    --brand-2: #2dd4bf;
+    --line: #223447;
+}
+
+[data-testid="stSidebar"],
+[data-testid="collapsedControl"] {
+    display: none;
+}
+
+.stApp {
+    background:
+        radial-gradient(1200px 500px at 100% -10%, rgba(56, 189, 248, 0.16) 0%, transparent 65%),
+        radial-gradient(1000px 450px at -10% -10%, rgba(45, 212, 191, 0.14) 0%, transparent 62%),
+        var(--bg-0);
+}
+
+section.main > div {
+    padding-top: 1.2rem;
+}
+
+html, body, [class*="css"] {
+    font-family: "Manrope", "Segoe UI", sans-serif;
+    color: var(--ink-1);
+}
+
+.hero {
+    background: linear-gradient(135deg, rgba(15, 26, 38, 0.95) 0%, rgba(20, 34, 49, 0.96) 100%);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 1.2rem;
+    box-shadow: 0 16px 34px rgba(2, 8, 23, 0.42);
+}
+
+.hero h1 {
+    margin: 0;
+    color: var(--ink-1);
+    font-size: 2rem;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.hero p {
+    margin: 0.5rem 0 0 0;
+    color: var(--ink-2);
+    font-size: 1rem;
+}
+
+.panel {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1rem;
+    box-shadow: 0 10px 24px rgba(2, 8, 23, 0.28);
+}
+
+.panel h3 {
+    margin: 0 0 0.7rem 0;
+    color: var(--ink-1);
+    font-size: 1.05rem;
+}
+
+.foot-note {
+    color: var(--ink-2);
+    font-size: 0.86rem;
+}
+
+.meta {
+    margin-top: 0.7rem;
+    color: var(--ink-2);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.8rem;
+}
+
+div[data-testid="stTextArea"] textarea {
+    background: var(--bg-2);
+    color: var(--ink-1);
+    border: 1px solid var(--line);
+}
+
+div[data-testid="stSelectbox"] > div {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+}
+
+.stButton > button {
+    border-radius: 10px;
+    border: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
+    .hero h1 {
+        font-size: 1.55rem;
+    }
+}
+</style>
+""",
+    unsafe_allow_html=True,
 )
 
-# --- Sidebar ---
-with st.sidebar:
-    st.header("⚙️ Configuration")
-    if _api_ready:
-        st.success("Gemini API key loaded from .env")
-    else:
-        st.error(_api_error)
-    st.markdown("---")
-    st.caption(
-        "⚠️ **Disclaimer:** This tool is for educational/informational purposes only. "
-        "It does NOT provide medical advice or diagnosis."
-    )
+if "patient_text" not in st.session_state:
+    st.session_state.patient_text = ""
+if "result" not in st.session_state:
+    st.session_state.result = ""
 
-# --- Main Area ---
-col1, col2 = st.columns([1, 1])
+st.markdown(
+    """
+<div class="hero">
+    <h1>Medic AI</h1>
+</div>
+""",
+    unsafe_allow_html=True,
+)
 
-with col1:
-    st.subheader("📝 Patient Description")
+st.write("")
+left_col, right_col = st.columns([1.05, 1.0], gap="large")
 
-    sample = st.selectbox("Load a sample input:", list(SAMPLE_INPUTS.keys()))
-    prefill = SAMPLE_INPUTS[sample]
+with left_col:
+    st.markdown('<div class="panel"><h3>Patient Intake</h3></div>', unsafe_allow_html=True)
+    with st.form("extract_form", clear_on_submit=False):
+        sample = st.selectbox("Load sample case", list(SAMPLE_INPUTS.keys()))
+        if sample != "Select a sample...":
+            st.session_state.patient_text = SAMPLE_INPUTS[sample]
 
-    patient_text = st.text_area(
-        "Enter the patient's description of their condition:",
-        value=prefill,
-        height=300,
-        placeholder="e.g., I've been having headaches for the past week, along with nausea and blurred vision...",
-    )
+        st.text_area(
+            "Patient description",
+            key="patient_text",
+            height=320,
+            placeholder=(
+                "Describe symptoms, severity, and duration. "
+                "Example: Persistent headache for 6 days with nausea and mild blurred vision."
+            ),
+        )
 
-    analyze_btn = st.button("🔍 Extract Symptoms", type="primary", use_container_width=True)
+        analyze_btn = st.form_submit_button("Extract Symptoms", type="primary", use_container_width=True)
 
-with col2:
-    st.subheader("📋 Extracted Symptoms")
+
+with right_col:
+    st.markdown('<div class="panel"><h3>Diagnostic Summary</h3></div>', unsafe_allow_html=True)
 
     if analyze_btn:
         if not _api_ready:
-            st.error("Gemini API key not configured. Add GEMINI_API_KEY to your .env file.")
-        elif not patient_text.strip():
-            st.warning("Please enter a patient description.")
+            st.error("API key not configured. Add GEMINI_API_KEY to your environment.")
+        elif not st.session_state.patient_text.strip():
+            st.warning("Please enter a patient description before extraction.")
         else:
-            with st.spinner("Analyzing patient description with Gemini 2.5 Flash..."):
+            with st.spinner("Analyzing patient description..."):
                 try:
-                    result = extract_symptoms(patient_text)
-                    st.markdown(result)
+                    result = extract_symptoms(st.session_state.patient_text)
+                    st.session_state.result = result or ""
                 except Exception as exc:
+                    st.session_state.result = ""
                     st.error(f"Error during analysis: {exc}")
+
+    if st.session_state.result:
+        st.markdown(st.session_state.result)
     else:
-        st.info("Enter a patient description and click **Extract Symptoms** to begin.")
+        st.info("Results will appear here after you run an extraction.")

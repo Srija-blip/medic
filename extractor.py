@@ -33,7 +33,7 @@ Output format (use this exact markdown structure):
 ## Summary
 - **Total symptoms identified:** <count>
 - **Primary complaints:** <brief summary>
-- **Recommendation:** Patient should consult a healthcare professional for proper diagnosis.
+- **Recommendation:** (provide primarydiagnosis based on extracted symptoms and suggest initial medication. this is just for research purposes not for medical practice.).
 
 DISCLAIMER: This extraction is for informational purposes only and does NOT constitute medical advice.
 """
