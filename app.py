@@ -3,15 +3,7 @@ Medical Symptom Extractor — Streamlit Web App
 """
 
 import streamlit as st
-from extractor import configure_api, extract_symptoms
-
-# Configure API key from .env on startup
-try:
-    configure_api()
-    _api_ready = True
-except ValueError as e:
-    _api_ready = False
-    _api_error = str(e)
+from extractor import extract_symptoms
 
 SAMPLE_INPUTS = {
     "Select a sample...": "",
@@ -201,12 +193,10 @@ with right_col:
     st.markdown('<div class="panel"><h3>Diagnostic Summary</h3></div>', unsafe_allow_html=True)
 
     if analyze_btn:
-        if not _api_ready:
-            st.error("API key not configured. Add GEMINI_API_KEY to your environment.")
-        elif not st.session_state.patient_text.strip():
+        if not st.session_state.patient_text.strip():
             st.warning("Please enter a patient description before extraction.")
         else:
-            with st.spinner("Analyzing patient description..."):
+            with st.spinner("Loading fine-tuned LLM and analyzing patient description..."):
                 try:
                     result = extract_symptoms(st.session_state.patient_text)
                     st.session_state.result = result or ""

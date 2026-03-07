@@ -1,12 +1,13 @@
 # Medical Symptom Extractor
 
-Extract structured symptoms from free-text patient descriptions using Google Gemini (default: `gemini-2.5-flash`).
+Extract structured symptoms from free-text patient descriptions using a fine-tuned LLM adapter trained on a CSV dataset.
 
 ## Features
 
 - Streamlit web app with sample patient inputs
-- Symptom extraction with body system, severity, and duration
-- Uses environment variable (`GEMINI_API_KEY`) from `.env`
+- LoRA fine-tuning on an existing pretrained LLM
+- Local inference from saved adapter (no external API key required)
+- Structured output with body system, severity, and duration
 
 ## Local Setup
 
@@ -16,84 +17,75 @@ Extract structured symptoms from free-text patient descriptions using Google Gem
 pip install -r requirements.txt
 ```
 
-2. Create your local env file from template:
+2. Generate a large training dataset (1200 rows by default):
 
 ```bash
-copy .env.example .env
+python generate_dataset.py
 ```
 
-3. Open `.env` and set:
+3. Train and save the model artifact:
 
-```env
-GEMINI_API_KEY=your_real_api_key
+```bash
+python train_model.py
 ```
 
-4. Run:
+Optional training parameters:
+
+```bash
+python train_model.py --base-model sshleifer/tiny-gpt2 --epochs 1 --learning-rate 2e-4
+```
+
+4. Run the app:
 
 ```bash
 streamlit run app.py
 ```
 
-## GitHub Push Checklist
+Inference loads from `models/llm_adapter/`.
 
-1. Initialize git (if not already):
+## CLI Inference
 
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-```
-
-2. Ensure secrets are not committed:
-
-- `.env` is ignored by `.gitignore`
-- Use `.env.example` for sharing config format
-
-3. If `.env` was ever staged/tracked, untrack it once:
+Run inference from terminal without Streamlit:
 
 ```bash
-git rm --cached .env
-git commit -m "Stop tracking .env"
+python inference_llm.py --use-sample
 ```
 
-4. Push to GitHub:
+Or pass custom text:
 
 ```bash
-git branch -M main
-git remote add origin <your-repo-url>
-git push -u origin main
+python inference_llm.py --text "I have fever and headache for 3 days with nausea."
 ```
 
-## Deployment
+## Dataset Format
 
-### Streamlit Community Cloud (recommended)
+The training file is `data/training_dataset.csv` with these columns:
 
-1. Push this repo to GitHub.
-2. In Streamlit Community Cloud, create a new app from your repo.
-3. Set the entry file to `app.py`.
-4. Add secret in app settings:
+- `text`: patient narrative
+- `symptoms`: pipe-separated labels, for example `fatigue|headache|fever`
+- `diagnosis`: coarse training label used for recommendation text
 
-```toml
-GEMINI_API_KEY="your_real_api_key"
-```
+You can expand this file with your own labeled cases, then restart the app to retrain.
 
-5. Deploy.
+## Training Workflow
 
-### Render (alternative)
+- `generate_dataset.py`: creates synthetic labeled data (>= 1000 rows).
+- `train_model.py`: fine-tunes a pretrained LLM with LoRA and saves adapter files in `models/llm_adapter/`.
+- `extractor.py`: loads the fine-tuned adapter for generation.
 
-- Build command:
+## Evaluation
+
+Run classical holdout evaluation (baseline script) with precision/recall/F1 and diagnosis accuracy:
 
 ```bash
-pip install -r requirements.txt
+python evaluate.py
 ```
 
-- Start command:
+Optional flags:
 
-```bash
-streamlit run app.py --server.port $PORT --server.address 0.0.0.0
-```
-
-- Add env var in Render dashboard: `GEMINI_API_KEY`
+- `--test-size 0.2`
+- `--random-state 42`
+- `--threshold 0.35`
 
 ## Project Structure
 
@@ -101,9 +93,15 @@ streamlit run app.py --server.port $PORT --server.address 0.0.0.0
 medical-symptom-extractor/
 ├── app.py
 ├── extractor.py
+├── inference_llm.py
+├── evaluate.py
+├── generate_dataset.py
+├── train_model.py
 ├── requirements.txt
-├── .env.example
-├── .gitignore
+├── data/
+│   └── training_dataset.csv
+├── models/
+│   └── llm_adapter/
 └── README.md
 ```
 

@@ -1,0 +1,6 @@
+{
+  "base_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "dataset_rows": 1200,
+  "epochs": 1,
+  "learning_rate": 0.0002
+}

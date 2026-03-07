@@ -1,3 +1,9 @@
 streamlit
-google-genai
-python-dotenv
+scikit-learn
+joblib
+torch
+transformers
+datasets
+peft
+accelerate
+sentencepiece
